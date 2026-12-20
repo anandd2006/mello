@@ -619,7 +619,12 @@
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
-          state = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.boards)) {
+            state = parsed;
+          } else {
+            state = getDefaultState();
+          }
         } else {
           state = getDefaultState();
           saveState();
@@ -965,7 +970,8 @@
         cardsContainer.classList.add('drag-over');
       });
 
-      cardsContainer.addEventListener('dragleave', function () {
+      cardsContainer.addEventListener('dragleave', function (event) {
+        if (cardsContainer.contains(event.relatedTarget)) return;
         cardsContainer.classList.remove('drag-over');
       });
 
@@ -1023,8 +1029,10 @@
       }
 
       // Drag start listener
-      cardEl.addEventListener('dragstart', function () {
+      cardEl.addEventListener('dragstart', function (event) {
         if (!canManageCards()) return;
+        event.dataTransfer.setData('text/plain', card.id); // needed for Firefox
+        event.dataTransfer.effectAllowed = 'move';
         draggedCardId = card.id;
         draggedFromListId = listId;
         cardEl.classList.add('dragging');
@@ -1033,6 +1041,8 @@
       // Drag end listener
       cardEl.addEventListener('dragend', function () {
         cardEl.classList.remove('dragging');
+        draggedCardId = null;
+        draggedFromListId = null;
       });
 
       // Card Header (title + edit/delete buttons)
